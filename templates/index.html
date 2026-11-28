@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="intro">
+  <h1>Short lessons, honest questions</h1>
+  <p>Each lesson takes a few minutes. Under every lesson there's a discussion where you can ask anything.</p>
+</section>
+<ol class="lesson-list">
+  {% for l in lessons %}
+  <li>
+    <a href="{{ url_for('lesson', slug=l.slug) }}">
+      <span class="num">{{ loop.index }}</span>
+      <span class="title">{{ l.title }}</span>
+      <span class="meta">{{ counts.get(l.slug, 0) }} question{{ '' if counts.get(l.slug, 0) == 1 else 's' }}</span>
+    </a>
+  </li>
+  {% endfor %}
+</ol>
+{% endblock %}

@@ -1,0 +1,60 @@
+# Poledu
+
+Short lessons on topics people find awkward to ask about, with a discussion
+thread under every lesson. Built for the WeMakeDevs × Flagsmith hackathon
+(Track 1: Test Something Real).
+
+## The experiment
+
+**Question:** on embarrassing topics, does offering "Post anonymously" get more
+people to ask a question, without bringing more abuse?
+
+| | `control` | `anonymous` |
+|---|---|---|
+| Post form | Must post under a display name | Can tick "Post anonymously" (no name shown or stored) |
+
+- **Flag:** `anonymous_posting` (multivariate), visitors split 50/50 by Flagsmith Experimentation
+- **Main metric:** `question_posted`: did the visitor ask at least one question? (should go up)
+- **Guardrail metric:** `post_reported`: was one of the visitor's posts reported? (should go down)
+- **Release flag / kill switch:** `wiki_links` turns `[[Lesson title]]` into links
+
+## How Flagsmith is used
+
+All Flagsmith code is in [`flags.py`](flags.py):
+
+1. Each visitor gets a random ID in a cookie (no name or email). That ID is the
+   Flagsmith identity, so exposures and conversions can be joined.
+2. The lesson page fetches the visitor's flags in one call and records an
+   **exposure** where the post form, and so the variation, is shown.
+3. Posting a question sends `question_posted`; a report sends `post_reported`
+   under the post author's identity.
+4. The server re-checks the variant on every post, so a hand-made request can't
+   post anonymously from the `control` group.
+5. If Flagsmith is unreachable, everyone gets `control` and links are off.
+
+## Run it locally
+
+Needs Python 3.10+.
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+SHOW_DEBUG=1 .venv/bin/flask --app app run --port 5057
+```
+
+Open http://localhost:5057. `SHOW_DEBUG=1` adds a footer showing your visitor ID,
+your experiment version, and a "Become a new visitor" link.
+
+The Flagsmith environment key is read from `FLAGSMITH_ENVIRONMENT_KEY`, or from
+`flagsmith.json` (written by `flagsmith init`). It is a client-side key, meant to
+be public.
+
+## Writing lessons
+
+Each lesson is a Markdown file in [`lessons/`](lessons/) named `NN-slug.md`. The
+first line `# Title` is the lesson title. Link other lessons with `[[Title]]`.
+
+## Credits
+
+Claude Code assisted with implementation and review. The team directed the
+project and reviewed the final result.
