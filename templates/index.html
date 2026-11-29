@@ -1,15 +1,18 @@
 {% extends "base.html" %}
 {% block main %}
 <section class="intro">
-  <h1>Short lessons, honest questions</h1>
-  <p>Each lesson takes a few minutes. Under every lesson there's a discussion where you can ask anything.</p>
+  <h1>Form your own opinions, after you understand the issue</h1>
+  <p>Politics is shaped by psychology, ethics, economics and geography, so we teach those too.
+     Each lesson takes a few minutes and explains the main viewpoints without telling you which one to pick.
+     Under every lesson there's a discussion where you can ask anything, including the questions
+     people are usually afraid to ask out loud.</p>
 </section>
 <ol class="lesson-list">
   {% for l in lessons %}
   <li>
     <a href="{{ url_for('lesson', slug=l.slug) }}">
       <span class="num">{{ loop.index }}</span>
-      <span class="title">{{ l.title }}</span>
+      <span class="title">{{ l.title }}{% if l.subtitle %}<span class="sub">{{ l.subtitle }}</span>{% endif %}</span>
       <span class="meta">{{ counts.get(l.slug, 0) }} question{{ '' if counts.get(l.slug, 0) == 1 else 's' }}</span>
     </a>
   </li>

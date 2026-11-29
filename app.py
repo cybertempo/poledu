@@ -1,6 +1,7 @@
-"""Poledu: short lessons on topics people find awkward, with a discussion thread
-under each one. The A/B test asks whether offering "Post anonymously" gets more
-people to ask a question. Flagsmith code is in flags.py.
+"""Poledu: political education. Short, balanced lessons on politics and the
+subjects underneath it (psychology, ethics, economics, geography), with a
+discussion thread under each one. The A/B test asks whether offering "Post
+anonymously" gets more people to ask a question. Flagsmith code is in flags.py.
 
 Run:  .venv/bin/flask --app app run --debug
 """
@@ -85,7 +86,11 @@ def load_lessons() -> list[dict]:
         first, _, rest = text.partition("\n")
         title = first.lstrip("# ").strip() if first.startswith("#") else path.stem
         slug = re.sub(r"^\d+-", "", path.stem)
-        lessons.append({"slug": slug, "title": title, "source": rest.strip()})
+        rest = rest.strip()
+        # Optional first line like "*Economics · 5 minutes*" is shown on the lesson list.
+        meta = re.match(r"^\*([^*\n]+)\*\s*\n", rest)
+        lessons.append({"slug": slug, "title": title, "source": rest,
+                        "subtitle": meta.group(1).strip() if meta else ""})
     return lessons
 
 
@@ -103,7 +108,8 @@ def lesson_html(lesson: dict, wiki_on: bool) -> Markup:
         source = WIKI_RE.sub(to_link, source)
     else:
         source = WIKI_RE.sub(lambda m: m.group(1), source)
-    return Markup(markdown.markdown(source))  # lesson files are ours, not user input
+    # lesson files are ours, not user input
+    return Markup(markdown.markdown(source, extensions=["tables"]))
 
 
 def post_html(body: str, wiki_on: bool) -> Markup:

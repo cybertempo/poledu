@@ -55,6 +55,10 @@ a { color: var(--accent); }
   background: var(--accent); color: var(--accent-ink); font-weight: 700;
 }
 .title { font-weight: 600; }
+.title .sub { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+.lesson table { border-collapse: collapse; width: 100%; font-size: 0.92rem; display: block; overflow-x: auto; }
+.lesson th, .lesson td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+.lesson th { background: var(--bg); }
 .meta { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
 
 .crumbs { margin: 8px 0 0; font-size: 0.9rem; }

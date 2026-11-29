@@ -1,12 +1,24 @@
 # Poledu
 
-Short lessons on topics people find awkward to ask about, with a discussion
-thread under every lesson. Built for the WeMakeDevs × Flagsmith hackathon
-(Track 1: Test Something Real).
+**Political education: understand the issue first, then form your own opinion.**
+
+Short, balanced lessons on politics and the subjects underneath it (psychology,
+ethics, economics, geography, critical thinking), with a discussion thread under
+every lesson. Lessons explain the main viewpoints and trade-offs; they never tell
+you which side to pick. Built for the WeMakeDevs × Flagsmith hackathon (Track 1:
+Test Something Real).
+
+## Why anonymity is the experiment
+
+Many people never ask their political questions in public. They fear arguments
+with family, trouble at work, online harassment, and in some places violence.
+An anonymous option might let more people ask honestly. But anonymous political
+forums are also known for trolling and abuse. So we don't assume anonymity is
+good; we test both sides of the trade-off.
 
 ## The experiment
 
-**Question:** on embarrassing topics, does offering "Post anonymously" get more
+**Question:** on political topics, does offering "Post anonymously" get more
 people to ask a question, without bringing more abuse?
 
 | | `control` | `anonymous` |
@@ -69,7 +81,13 @@ real visitors can answer the question itself.
 ## Writing lessons
 
 Each lesson is a Markdown file in [`lessons/`](lessons/) named `NN-slug.md`. The
-first line `# Title` is the lesson title. Link other lessons with `[[Title]]`.
+first line `# Title` is the lesson title; an optional second line like
+`*Economics · 5 minutes*` is shown on the lesson list. Link other lessons with
+`[[Title]]`.
+
+Lesson rules: explain ideas and trade-offs, give the strongest version of each
+viewpoint, cite a source at the bottom, and never tell the reader what to
+conclude. Examples are country-neutral.
 
 ## Credits
 

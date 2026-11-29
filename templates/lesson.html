@@ -51,7 +51,7 @@
   <form method="post" action="{{ url_for('create_post', slug=lesson.slug) }}" class="ask" id="ask">
     <label>Your question
       <textarea name="body" rows="4" maxlength="2000" required
-        placeholder="Nothing is too basic or too awkward to ask. Tip: link a lesson with [[Lesson title]]."></textarea>
+        placeholder="No question is too basic. Ask in good faith; criticise ideas, not people. Tip: link a lesson with [[Lesson title]]."></textarea>
     </label>
     {% if error %}<p class="error">{{ error }}</p>{% endif %}
     {{ author_fields("ask") }}
@@ -75,7 +75,7 @@
       {% endif %}
     </div>
   {% else %}
-    <p class="empty">No questions yet. Be the first. Someone else is probably wondering the same thing.</p>
+    <p class="empty">No questions yet. Be the first. Someone else is probably wondering the same thing but hasn't dared to ask.</p>
   {% endfor %}
 </section>
 
