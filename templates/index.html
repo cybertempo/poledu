@@ -1,21 +1,48 @@
 {% extends "base.html" %}
 {% block main %}
-<section class="intro">
-  <h1>Form your own opinions, after you understand the issue</h1>
+<section class="hero">
+  <h1>Understand the issue first. Then make up your own mind.</h1>
   <p>Politics is shaped by psychology, ethics, economics and geography, so we teach those too.
      Each lesson takes a few minutes and explains the main viewpoints without telling you which one to pick.
      Take private notes as you go, and use <a href="{{ url_for('discussions') }}">Discussions</a>
      to ask anything, including the questions people are usually afraid to ask out loud.</p>
+  <ul class="pillars">
+    <li>Balanced, never partisan</li>
+    <li>Sources on every lesson</li>
+    <li>Ask anonymously</li>
+  </ul>
 </section>
-<ol class="lesson-list">
+
+<div class="list-head">
+  <h2>Lessons</h2>
+  <span class="progress" id="progress" hidden></span>
+</div>
+<ol class="lesson-list" id="lesson-list">
   {% for l in lessons %}
-  <li>
+  <li data-slug="{{ l.slug }}">
     <a href="{{ url_for('lesson', slug=l.slug) }}">
-      <span class="num">{{ loop.index }}</span>
+      <span class="num"><span>{{ loop.index }}</span></span>
       <span class="title">{{ l.title }}{% if l.subtitle %}<span class="sub">{{ l.subtitle }}</span>{% endif %}</span>
       <span class="meta">{{ counts.get(l.slug, 0) }} discussion{{ '' if counts.get(l.slug, 0) == 1 else 's' }}</span>
     </a>
   </li>
   {% endfor %}
 </ol>
+<script>
+  // Lessons you've opened get a tick (stored only in this browser).
+  (function () {
+    var read = [];
+    try { read = JSON.parse(localStorage.getItem("poledu.read") || "[]"); } catch (e) {}
+    var items = document.querySelectorAll("#lesson-list li");
+    var done = 0;
+    items.forEach(function (li) {
+      if (read.indexOf(li.dataset.slug) !== -1) { li.classList.add("read"); done++; }
+    });
+    if (done) {
+      var p = document.getElementById("progress");
+      p.textContent = done + " of " + items.length + " read";
+      p.hidden = false;
+    }
+  })();
+</script>
 {% endblock %}

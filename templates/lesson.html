@@ -23,4 +23,14 @@
     <p class="empty">No discussions yet. Someone else is probably wondering the same thing but hasn't dared to ask.</p>
   {% endif %}
 </section>
+<script>
+  // Remember that this lesson was opened, for the ticks on the lesson list.
+  try {
+    var read = JSON.parse(localStorage.getItem("poledu.read") || "[]");
+    if (read.indexOf("{{ lesson.slug }}") === -1) {
+      read.push("{{ lesson.slug }}");
+      localStorage.setItem("poledu.read", JSON.stringify(read));
+    }
+  } catch (e) {}
+</script>
 {% endblock %}

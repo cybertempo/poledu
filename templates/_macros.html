@@ -24,9 +24,16 @@
   </a>
 {% endmacro %}
 
+{% macro avatar(p, size='') %}
+  {% if p.is_anonymous or not p.display_name %}<span class="avatar anon {{ size }}" title="Anonymous" aria-hidden="true">?</span>
+  {% else %}<span class="avatar {{ size }}" aria-hidden="true">{{ p.display_name[:1]|upper }}</span>{% endif %}
+{% endmacro %}
+
 {% macro discussion_item(d, by_slug) %}
   <li class="disc-item">
     <a href="{{ url_for('discussion', post_id=d.id) }}">
+      {{ avatar(d) }}
+      <span>
       {% if d.hidden %}
         <span class="disc-title muted">Hidden after several reports</span>
       {% else %}
@@ -37,6 +44,7 @@
         {% if d.is_anonymous %}<span class="anon-badge">Anonymous</span>{% else %}{{ d.display_name }}{% endif %}
         · {{ d.reply_count }} repl{{ 'y' if d.reply_count == 1 else 'ies' }}
         {% if d.lesson_slug and d.lesson_slug in by_slug %}· <span class="tag">{{ by_slug[d.lesson_slug].title }}</span>{% endif %}
+      </span>
       </span>
     </a>
   </li>

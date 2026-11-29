@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import author_fields, anon_toggle_script %}
+{% from "_macros.html" import author_fields, anon_toggle_script, avatar %}
 {% block title %}{{ thread.title }} · {{ app_name }}{% endblock %}
 
 {% macro post_card(p, is_root=False) %}
@@ -9,6 +9,7 @@
     {% else %}
       {% if is_root %}<h1>{{ p.title }}</h1>{% endif %}
       <header>
+        {{ avatar(p, 'sm') }}
         {% if p.is_anonymous %}<span class="author anon-badge">Anonymous</span>
         {% else %}<span class="author">{{ p.display_name }}</span>{% endif %}
         {% if p.mine %}<span class="you">you</span>{% endif %}
