@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import author_fields, anon_toggle_script, avatar %}
+{% from "_macros.html" import author_fields, anon_toggle_script, avatar, author_label %}
 {% block title %}{{ thread.title }} · {{ app_name }}{% endblock %}
 
 {% macro post_card(p, is_root=False) %}
@@ -10,8 +10,7 @@
       {% if is_root %}<h1>{{ p.title }}</h1>{% endif %}
       <header>
         {{ avatar(p, 'sm') }}
-        {% if p.is_anonymous %}<span class="author anon-badge">Anonymous</span>
-        {% else %}<span class="author">{{ p.display_name }}</span>{% endif %}
+        <span class="author">{{ author_label(p) }}</span>
         {% if p.mine %}<span class="you">you</span>{% endif %}
         {% if is_root and p.lesson_slug and p.lesson_slug in by_slug %}
           · <a class="tag" href="{{ url_for('lesson', slug=p.lesson_slug) }}">{{ by_slug[p.lesson_slug].title }}</a>
@@ -48,7 +47,7 @@
       placeholder="Add to the discussion. Criticise ideas, not people."></textarea>
   </label>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
-  {{ author_fields("reply", name, anonymous_allowed) }}
+  {{ author_fields("reply", name, anonymous_allowed, anonymity_mode, handle, handle_suggestion) }}
   <button type="submit">Reply</button>
 </form>
 {{ anon_toggle_script() }}

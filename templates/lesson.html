@@ -12,7 +12,7 @@
 <section class="lesson-discussions">
   <div class="section-head">
     <h2>Discussions about this lesson</h2>
-    {{ start_button(anonymous_allowed, lesson.slug) }}
+    {{ start_button(anonymous_allowed, anonymity_mode, lesson.slug) }}
   </div>
   {% if discussions %}
     <ul class="disc-list">

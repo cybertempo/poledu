@@ -24,7 +24,7 @@
     </select>
   </label>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
-  {{ author_fields("new", name, anonymous_allowed, form.anonymous) }}
+  {{ author_fields("new", name, anonymous_allowed, anonymity_mode, handle, handle_suggestion, form.anonymous) }}
   <button type="submit">Post discussion</button>
 </form>
 {{ anon_toggle_script() }}

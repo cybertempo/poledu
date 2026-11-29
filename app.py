@@ -8,6 +8,7 @@ Run:  .venv/bin/flask --app app run --port 5057
 """
 import os
 import pathlib
+import random
 import re
 import sqlite3
 import uuid
@@ -37,12 +38,14 @@ app = Flask(__name__)
 
 # ---------------------------------------------------------------- database
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 SCHEMA = """
 CREATE TABLE visitors (
     id TEXT PRIMARY KEY,
-    display_name TEXT
+    display_name TEXT,
+    handle TEXT                   -- Reddit-style anonymous username, chosen once
 );
+CREATE UNIQUE INDEX visitors_handle ON visitors(handle COLLATE NOCASE);
 -- A discussion is a post with a title and no parent; replies have a parent.
 CREATE TABLE posts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -52,6 +55,7 @@ CREATE TABLE posts (
     visitor_id TEXT NOT NULL,
     display_name TEXT,            -- NULL for anonymous posts: the name is never stored
     is_anonymous INTEGER NOT NULL DEFAULT 0,
+    handle TEXT,                  -- set when posted under an anonymous username
     body TEXT NOT NULL,
     report_count INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -74,7 +78,14 @@ CREATE TABLE notes (
 def init_db() -> None:
     """Create the tables. An older local database (dev data only) is rebuilt."""
     with sqlite3.connect(DB_PATH) as conn:
-        if conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION:
+        version = conn.execute("PRAGMA user_version").fetchone()[0]
+        if version == SCHEMA_VERSION:
+            return
+        if version == 2:  # keep existing posts and notes: only add the username columns
+            conn.execute("ALTER TABLE visitors ADD COLUMN handle TEXT")
+            conn.execute("ALTER TABLE posts ADD COLUMN handle TEXT")
+            conn.execute("CREATE UNIQUE INDEX visitors_handle ON visitors(handle COLLATE NOCASE)")
+            conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
             return
         for table in ("notes", "reports", "posts", "visitors"):
             conn.execute(f"DROP TABLE IF EXISTS {table}")
@@ -182,6 +193,31 @@ def remembered_name() -> str:
     return row["display_name"] if row and row["display_name"] else ""
 
 
+HANDLE_RE = re.compile(r"^[A-Za-z0-9_]{3,20}$")
+_ADJ = ["quiet", "curious", "honest", "calm", "careful", "brave", "patient", "thoughtful", "open", "steady"]
+_NOUN = ["otter", "owl", "heron", "fox", "lynx", "badger", "falcon", "panda", "robin", "tortoise"]
+
+
+def my_handle() -> str:
+    """This visitor's anonymous username, once they've used one ('' before that)."""
+    row = db().execute("SELECT handle FROM visitors WHERE id = ?", (g.vid,)).fetchone()
+    return row["handle"] if row and row["handle"] else ""
+
+
+def handle_taken(handle: str) -> bool:
+    return db().execute("SELECT 1 FROM visitors WHERE handle = ? COLLATE NOCASE AND id != ?",
+                        (handle, g.vid)).fetchone() is not None
+
+
+def suggest_handle() -> str:
+    rng = random.Random(g.vid)  # stable suggestion for this visitor
+    for _ in range(20):
+        h = f"{rng.choice(_ADJ)}_{rng.choice(_NOUN)}{rng.randint(10, 99)}"
+        if not handle_taken(h):
+            return h
+    return f"user_{uuid.uuid4().hex[:8]}"
+
+
 def my_notes() -> list[dict]:
     wiki_on = visitor_flags().wiki_links
     rows = db().execute("SELECT * FROM notes WHERE visitor_id = ? ORDER BY updated_at DESC, id DESC",
@@ -195,6 +231,7 @@ def template_globals():
     return {"app_name": APP_NAME, "lessons": LESSONS, "by_slug": BY_SLUG,
             "show_debug": SHOW_DEBUG, "visitor_id": g.get("vid"),
             "variant": vf.variant, "anonymous_allowed": vf.anonymous_allowed,
+            "anonymity_mode": vf.anonymity_mode,
             "notes_enabled": vf.notes, "section": g.get("section", "")}
 
 
@@ -243,21 +280,56 @@ def list_discussions(lesson_slug=None) -> list[dict]:
     return out
 
 
-def author_from_form(vf: flags.VisitorFlags):
-    """Returns (anonymous, name, error). The variant comes from Flagsmith, never
-    from the form, so a hand-made request can't post anonymously from control."""
+def author_from_form(vf: flags.VisitorFlags) -> dict:
+    """Who is posting, as {'posted_as', 'name', 'handle', 'error'}.
+
+    posted_as is 'name' (display name shown), 'anonymous' (shown as Anonymous)
+    or 'username' (Reddit-style anonymous username). The experiment group and
+    the anonymity mode come from Flagsmith, never from the form, so a hand-made
+    request can't post anonymously from the control group."""
     name = request.form.get("display_name", "").strip()
-    anonymous = vf.anonymous_allowed and request.form.get("anonymous") == "on"
-    if not anonymous and not (2 <= len(name) <= 30):
-        return anonymous, name, "Add a display name (2 to 30 characters)."
-    return anonymous, name, None
+    hidden = vf.anonymous_allowed and request.form.get("anonymous") == "on"
+    a = {"posted_as": "name", "name": name, "handle": "", "error": None}
+    if not hidden:
+        if not (2 <= len(name) <= 30):
+            a["error"] = "Add a display name (2 to 30 characters)."
+        return a
+    if vf.anonymity_mode == "anonymous":
+        a["posted_as"] = "anonymous"
+        return a
+    # username mode: reuse the visitor's username, or claim the one they typed
+    a["posted_as"] = "username"
+    a["handle"] = my_handle() or request.form.get("handle", "").strip()
+    if not my_handle():
+        if not HANDLE_RE.match(a["handle"]):
+            a["error"] = "Pick a username: 3 to 20 letters, numbers or _."
+        elif handle_taken(a["handle"]):
+            a["error"] = f"u/{a['handle']} is taken. Try another."
+    return a
 
 
-def remember_name(name: str) -> None:
-    if name:
+def save_author(a: dict) -> None:
+    """Remember the display name, and claim the username the first time it's used."""
+    if a["posted_as"] == "name" and a["name"]:
         db().execute("INSERT INTO visitors (id, display_name) VALUES (?, ?)"
                      " ON CONFLICT(id) DO UPDATE SET display_name = excluded.display_name",
-                     (g.vid, name))
+                     (g.vid, a["name"]))
+    if a["posted_as"] == "username" and not my_handle():
+        db().execute("INSERT INTO visitors (id, handle) VALUES (?, ?)"
+                     " ON CONFLICT(id) DO UPDATE SET handle = excluded.handle",
+                     (g.vid, a["handle"]))
+
+
+def author_columns(a: dict) -> tuple:
+    """(display_name, is_anonymous, handle) for the posts table. The real display
+    name is never stored on an anonymous or username post."""
+    if a["posted_as"] == "name":
+        return a["name"], 0, None
+    return None, 1, (a["handle"] if a["posted_as"] == "username" else None)
+
+
+def form_context() -> dict:
+    return {"name": remembered_name(), "handle": my_handle(), "handle_suggestion": suggest_handle()}
 
 
 @app.get("/discussions")
@@ -275,7 +347,7 @@ def discussions():
 def new_discussion():
     g.section = "discussions"
     visitor_flags().record_exposure()
-    return render_template("new_discussion.html", name=remembered_name(), notes=my_notes(),
+    return render_template("new_discussion.html", notes=my_notes(), **form_context(),
                            form={"lesson": request.args.get("lesson", "")}, error=None)
 
 
@@ -286,26 +358,32 @@ def create_discussion():
     title = request.form.get("title", "").strip()
     body = request.form.get("body", "").strip()
     slug = request.form.get("lesson") or None
-    anonymous, name, error = author_from_form(vf)
+    a = author_from_form(vf)
     if slug and slug not in BY_SLUG:
         abort(400)
+    error = a["error"]
     if not (5 <= len(title) <= 120):
         error = "Give it a title (5 to 120 characters)."
     elif not body or len(body) > MAX_BODY:
         error = f"Write your post (up to {MAX_BODY} characters)."
     if error:
-        form = {"title": title, "body": body, "lesson": slug or "", "anonymous": anonymous}
-        return render_template("new_discussion.html", name=name, notes=my_notes(),
+        form = {"title": title, "body": body, "lesson": slug or "",
+                "anonymous": a["posted_as"] != "name"}
+        ctx = form_context() | {"name": a["name"] or remembered_name()}
+        if a["handle"] and not my_handle():
+            ctx["handle_suggestion"] = a["handle"]
+        return render_template("new_discussion.html", notes=my_notes(), **ctx,
                                form=form, error=error), 400
 
     conn = db()
     cur = conn.execute(
-        "INSERT INTO posts (title, lesson_slug, visitor_id, display_name, is_anonymous, body)"
-        " VALUES (?, ?, ?, ?, ?, ?)",
-        (title, slug, g.vid, None if anonymous else name, int(anonymous), body))
-    remember_name(name)
+        "INSERT INTO posts (title, lesson_slug, visitor_id, display_name, is_anonymous, handle, body)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (title, slug, g.vid, *author_columns(a), body))
+    save_author(a)
     conn.commit()
-    flags.track_question(g.vid)  # the conversion: this visitor started a discussion
+    # the conversion: this visitor started a discussion
+    flags.track_question(g.vid, posted_as=a["posted_as"])
     return redirect(url_for("discussion", post_id=cur.lastrowid))
 
 
@@ -330,7 +408,7 @@ def discussion(post_id):
         posts.append(p)
     vf.record_exposure()  # the reply form shows the variation
     return render_template("discussion.html", thread=posts[0], replies=posts[1:],
-                           name=remembered_name(), notes=my_notes(),
+                           notes=my_notes(), **form_context(),
                            error=request.args.get("error"))
 
 
@@ -340,16 +418,17 @@ def reply(post_id):
     conn.execute("SELECT 1 FROM posts WHERE id = ? AND parent_id IS NULL",
                  (post_id,)).fetchone() or abort(404)
     body = request.form.get("body", "").strip()
-    anonymous, name, error = author_from_form(visitor_flags())
+    a = author_from_form(visitor_flags())
+    error = a["error"]
     if not body or len(body) > MAX_BODY:
         error = f"Write your reply (up to {MAX_BODY} characters)."
     if error:
         return redirect(url_for("discussion", post_id=post_id, error=error) + "#reply")
     cur = conn.execute(
-        "INSERT INTO posts (parent_id, visitor_id, display_name, is_anonymous, body)"
-        " VALUES (?, ?, ?, ?, ?)",
-        (post_id, g.vid, None if anonymous else name, int(anonymous), body))
-    remember_name(name)
+        "INSERT INTO posts (parent_id, visitor_id, display_name, is_anonymous, handle, body)"
+        " VALUES (?, ?, ?, ?, ?, ?)",
+        (post_id, g.vid, *author_columns(a), body))
+    save_author(a)
     conn.commit()
     return redirect(url_for("discussion", post_id=post_id) + f"#post-{cur.lastrowid}")
 

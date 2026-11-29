@@ -5,6 +5,11 @@ Flags used by the app:
                      'anonymous' = a "Post anonymously" option is offered.
   wiki_links         on/off release flag and kill switch for [[Lesson title]] links.
   notes_sidebar      on/off release flag for the personal notes sidebar.
+  anonymity_mode     remote config: what the 'anonymous' group gets.
+                     'anonymous' = posts show "Anonymous", no name stored;
+                     'username'  = Reddit-style: an anonymous username (u/name)
+                                   shown on every post, so people are
+                                   recognisable without revealing who they are.
 
 Events sent (names must match the metrics in Flagsmith exactly, case included):
   question_posted    a visitor asked a question (main metric, should go up)
@@ -21,6 +26,8 @@ from flagsmith.models import DefaultFlag
 EXPERIMENT_FLAG = "anonymous_posting"
 WIKI_FLAG = "wiki_links"
 NOTES_FLAG = "notes_sidebar"
+ANON_MODE_FLAG = "anonymity_mode"
+ANON_MODES = ("anonymous", "username")
 EVENT_QUESTION = "question_posted"
 EVENT_REPORTED = "post_reported"
 
@@ -31,6 +38,7 @@ ROOT = pathlib.Path(__file__).resolve().parent
 _DEFAULTS = {
     EXPERIMENT_FLAG: DefaultFlag(enabled=True, value="control"),
     WIKI_FLAG: DefaultFlag(enabled=False, value=None),
+    ANON_MODE_FLAG: DefaultFlag(enabled=True, value="anonymous"),
 }
 
 
@@ -84,6 +92,13 @@ class VisitorFlags:
     def notes(self) -> bool:
         return self._flags.is_feature_enabled(NOTES_FLAG)
 
+    @property
+    def anonymity_mode(self) -> str:
+        """'anonymous' or 'username'. Only matters for the 'anonymous' group."""
+        flag = self._flags.get_flag(ANON_MODE_FLAG)
+        value = flag.value if flag.enabled else None
+        return value if value in ANON_MODES else "anonymous"
+
     def record_exposure(self) -> None:
         """Call where the visitor actually SEES the variation: any page with a
         "Start a discussion" button or a post form.
@@ -104,8 +119,10 @@ class VisitorFlags:
             )
 
 
-def track_question(visitor_id: str) -> None:
-    client.track_event(EVENT_QUESTION, identifier=visitor_id)
+def track_question(visitor_id: str, posted_as: str = "name") -> None:
+    # posted_as: 'name', 'anonymous' or 'username'. Sent as metadata so the
+    # warehouse can also show HOW people chose to post, not only whether they did.
+    client.track_event(EVENT_QUESTION, identifier=visitor_id, metadata={"posted_as": posted_as})
 
 
 def track_reported(author_visitor_id: str) -> None:

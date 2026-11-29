@@ -290,6 +290,15 @@ label.anon {
   background: var(--anon-soft); padding: 8px 12px; border-radius: 10px; width: fit-content; max-width: 100%;
 }
 label.anon input { width: 18px; height: 18px; accent-color: var(--anon); }
+.handle-box { margin: -4px 0 12px; padding: 10px 12px; border-left: 3px solid var(--anon);
+  background: var(--anon-soft); border-radius: 0 10px 10px 0; }
+.handle-box label { margin: 0; color: var(--ink); }
+.handle-fixed { margin: 0; }
+.handle { color: var(--anon); font-weight: 700; }
+.handle-input { display: flex; align-items: stretch; margin-top: 4px; max-width: 340px; }
+.handle-input .prefix { display: grid; place-items: center; padding: 0 10px; font-weight: 700; color: var(--anon);
+  background: var(--card); border: 1px solid var(--line); border-right: 0; border-radius: 10px 0 0 10px; }
+.handle-input input { margin: 0; border-radius: 0 10px 10px 0; }
 .error { color: var(--warn); font-weight: 600; }
 .empty {
   color: var(--muted); background: var(--card); border: 1px dashed var(--line);

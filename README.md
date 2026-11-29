@@ -28,12 +28,24 @@ people to start a discussion, without bringing more abuse?
 
 | | `control` | `anonymous` |
 |---|---|---|
-| "Start a discussion" button | Plain | Says "You can post anonymously" |
-| Post and reply forms | Must post under a display name | Can tick "Post anonymously" (no name shown or stored) |
+| "Start a discussion" button | Plain | Says you can post anonymously |
+| Post and reply forms | Must post under a display name | Can choose to hide their name (see modes below) |
+
+**Two kinds of anonymity**, chosen by the `anonymity_mode` flag (remote config),
+with no redeploy:
+
+| `anonymity_mode` | What the anonymous group gets |
+|---|---|
+| `anonymous` | Posts show "Anonymous". No name is shown or stored. |
+| `username` | Reddit-style: pick an anonymous username once (e.g. `u/curious_owl`). It appears on all your anonymous posts, so people can recognise you across discussions without knowing who you are. Usernames are unique. |
+
+Each `question_posted` event carries `posted_as` metadata (`name`, `anonymous`
+or `username`), so the warehouse also shows how people chose to post.
 
 - **Flag:** `anonymous_posting` (multivariate), visitors split 50/50 by Flagsmith Experimentation
 - **Main metric:** `question_posted`: did the visitor start at least one discussion? (should go up)
 - **Guardrail metric:** `post_reported`: was one of the visitor's posts reported? (should go down)
+- **Remote config:** `anonymity_mode` (`anonymous` or `username`, see above)
 - **Release flags / kill switches:** `wiki_links` turns `[[Lesson title]]` into links;
   `notes_sidebar` shows the notes sidebar
 

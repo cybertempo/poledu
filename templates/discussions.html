@@ -6,7 +6,7 @@
 <section class="intro">
   <div class="section-head">
     <h1>Discussions</h1>
-    {{ start_button(anonymous_allowed, current_lesson) }}
+    {{ start_button(anonymous_allowed, anonymity_mode, current_lesson) }}
   </div>
   <p>Ask questions, share what you've read, and talk it through. Good faith only:
      criticise ideas, not people. See <a href="{{ url_for('lesson', slug='disagree-well') }}">How to disagree well</a>.</p>
