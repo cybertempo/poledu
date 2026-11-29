@@ -37,7 +37,7 @@ with no redeploy:
 | `anonymity_mode` | What the anonymous group gets |
 |---|---|
 | `anonymous` | Posts show "Anonymous". No name is shown or stored. |
-| `username` | Reddit-style: pick an anonymous username once (e.g. `u/curious_owl`). It appears on all your anonymous posts, so people can recognise you across discussions without knowing who you are. Usernames are unique. |
+| `username` | Reddit-style: pick an anonymous username once (e.g. `u/curious_owl`). It appears on all your anonymous posts, so people can recognise you across discussions without knowing who you are. Usernames are unique, lookalikes (`curious_0wl`, `CuriousOwl`) are refused, and nobody can use one as a display name, so no one can impersonate another poster. |
 
 Each `question_posted` event carries `posted_as` metadata (`name`, `anonymous`
 or `username`), so the warehouse also shows how people chose to post.

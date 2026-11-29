@@ -214,9 +214,29 @@ def my_handle() -> str:
     return row["handle"] if row and row["handle"] else ""
 
 
+_LOOKALIKE = str.maketrans({"0": "o", "1": "l", "i": "l", "3": "e", "5": "s",
+                            "_": None, " ": None, "-": None, ".": None})
+
+
+def handle_key(name: str) -> str:
+    """Usernames that look alike share a key, so 'curious_0wl' and 'CuriousOwl'
+    count as the same name as 'curious_owl'. This stops impersonation."""
+    return name.lower().removeprefix("u/").translate(_LOOKALIKE)
+
+
 def handle_taken(handle: str) -> bool:
-    return db().execute("SELECT 1 FROM visitors WHERE handle = ? COLLATE NOCASE AND id != ?",
-                        (handle, g.vid)).fetchone() is not None
+    """True if another visitor already owns this username, or one that looks like it."""
+    key = handle_key(handle)
+    rows = db().execute("SELECT handle FROM visitors WHERE handle IS NOT NULL AND id != ?", (g.vid,))
+    return any(handle_key(r["handle"]) == key for r in rows)
+
+
+def name_impersonates_handle(name: str) -> bool:
+    """A display name may not pose as an anonymous username: no 'u/...' names,
+    and no name that matches (or looks like) any claimed username."""
+    if name.lower().startswith("u/"):
+        return True
+    return handle_taken(name) or (my_handle() and handle_key(name) == handle_key(my_handle()))
 
 
 def suggest_handle() -> str:
@@ -303,6 +323,8 @@ def author_from_form(vf: flags.VisitorFlags) -> dict:
     if not hidden:
         if not (2 <= len(name) <= 30):
             a["error"] = "Add a display name (2 to 30 characters)."
+        elif name_impersonates_handle(name):
+            a["error"] = "That display name looks like someone's anonymous username. Please use your own name."
         return a
     if vf.anonymity_mode == "anonymous":
         a["posted_as"] = "anonymous"
@@ -314,7 +336,7 @@ def author_from_form(vf: flags.VisitorFlags) -> dict:
         if not HANDLE_RE.match(a["handle"]):
             a["error"] = "Pick a username: 3 to 20 letters, numbers or _."
         elif handle_taken(a["handle"]):
-            a["error"] = f"u/{a['handle']} is taken. Try another."
+            a["error"] = f"u/{a['handle']} is taken or too similar to an existing username. Try another."
     return a
 
 
