@@ -4,7 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ app_name }}{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=7">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=8">
+  <script>
+    // Apply the chosen theme before the page paints. No choice yet = follow the device.
+    try {
+      var t = localStorage.getItem("poledu.theme");
+      if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  </script>
   {% if notes_enabled %}
   <script>
     // Apply the saved sidebar state before the page paints, so it doesn't jump.
@@ -26,8 +33,27 @@
         <a href="{{ url_for('discussions') }}" {% if section == 'discussions' %}aria-current="page"{% endif %}>Discussions</a>
       </nav>
       <span class="tagline">Understand politics first. Then make up your own mind.</span>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch light or dark mode"
+              title="Switch light or dark mode">
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor"
+          d="M20.7 14.6A8.5 8.5 0 0 1 9.4 3.3a.6.6 0 0 0-.8-.7A9.7 9.7 0 1 0 21.4 15.4a.6.6 0 0 0-.7-.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path
+          d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g></svg>
+      </button>
     </div>
   </header>
+  <script>
+    // Flip between light and dark and remember the choice on this browser.
+    document.getElementById("theme-toggle").addEventListener("click", function () {
+      var root = document.documentElement;
+      var current = root.getAttribute("data-theme") ||
+        (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      var next = current === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try { localStorage.setItem("poledu.theme", next); } catch (e) {}
+    });
+  </script>
 
   <div class="shell{{ ' has-notes' if notes_enabled }}">
     {% if notes_enabled %}

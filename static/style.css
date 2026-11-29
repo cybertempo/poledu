@@ -23,7 +23,7 @@
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #12151f;
     --card: #1b2030;
     --ink: #ece9e1;
@@ -44,6 +44,26 @@
     --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
   }
 }
+:root[data-theme="dark"] {
+    --bg: #12151f;
+    --card: #1b2030;
+    --ink: #ece9e1;
+    --muted: #a1a7b8;
+    --line: #2b3245;
+    --link: #f0b85a;
+    --btn: #e8ac45;
+    --btn-ink: #12151f;
+    --btn-hover: #f3bd5e;
+    --header: #0c0f17;
+    --header-ink: #ece9e1;
+    --header-muted: #8e95a8;
+    --soft: #262b3a;
+    --anon: #b3a5f5;
+    --anon-soft: #2a2645;
+    --warn: #f08a78;
+    --note: #222838;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
+  }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
@@ -342,11 +362,21 @@ a.wiki {
 .subj-media-literacy     { --subj: #b5543c; }
 .subj-critical-thinking  { --subj: #4c6a92; }
 @media (prefers-color-scheme: dark) {
-  .subj-politics { --subj: #f0b85a; } .subj-ethics { --subj: #5fc0b8; }
-  .subj-economics { --subj: #a9c86a; } .subj-geography { --subj: #d6a074; }
-  .subj-psychology { --subj: #d98fc7; } .subj-media-literacy { --subj: #f08f73; }
-  .subj-critical-thinking { --subj: #93b1dc; }
+  :root:not([data-theme="light"]) .subj-politics { --subj: #f0b85a; }
+  :root:not([data-theme="light"]) .subj-ethics { --subj: #5fc0b8; }
+  :root:not([data-theme="light"]) .subj-economics { --subj: #a9c86a; }
+  :root:not([data-theme="light"]) .subj-geography { --subj: #d6a074; }
+  :root:not([data-theme="light"]) .subj-psychology { --subj: #d98fc7; }
+  :root:not([data-theme="light"]) .subj-media-literacy { --subj: #f08f73; }
+  :root:not([data-theme="light"]) .subj-critical-thinking { --subj: #93b1dc; }
 }
+:root[data-theme="dark"] .subj-politics { --subj: #f0b85a; }
+:root[data-theme="dark"] .subj-ethics { --subj: #5fc0b8; }
+:root[data-theme="dark"] .subj-economics { --subj: #a9c86a; }
+:root[data-theme="dark"] .subj-geography { --subj: #d6a074; }
+:root[data-theme="dark"] .subj-psychology { --subj: #d98fc7; }
+:root[data-theme="dark"] .subj-media-literacy { --subj: #f08f73; }
+:root[data-theme="dark"] .subj-critical-thinking { --subj: #93b1dc; }
 .subject-chip {
   display: inline-block; font-size: 0.75rem; font-weight: 700; letter-spacing: .02em;
   padding: 1px 9px; border-radius: 99px; color: var(--subj, var(--muted));
@@ -354,7 +384,10 @@ a.wiki {
   border: 1px solid color-mix(in srgb, var(--subj, var(--muted)) 35%, transparent);
 }
 .lesson-list .num { background: var(--subj, var(--header)); color: #fff; }
-@media (prefers-color-scheme: dark) { .lesson-list .num { color: #12151f; } }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .lesson-list .num { color: #12151f; }
+}
+:root[data-theme="dark"] .lesson-list .num { color: #12151f; }
 .lesson-list a { border-left: 4px solid var(--subj, var(--line)); }
 .motto {
   margin: 18px 0 0; padding: 10px 16px; font-family: var(--serif); font-style: italic;
@@ -415,10 +448,17 @@ a.wiki {
 .admonition.goal { font-size: 1.02rem; }
 .admonition.key > p:not(.admonition-title) { font-family: var(--serif); font-size: 1.08rem; }
 @media (prefers-color-scheme: dark) {
-  .admonition.key { --c: #f0b85a; } .admonition.warning { --c: #f08a78; }
-  .admonition.question { --c: #a897f0; } .admonition.try { --c: #5fc0b8; }
-  .admonition-title::before { color: #12151f; }
+  :root:not([data-theme="light"]) .admonition.key { --c: #f0b85a; }
+  :root:not([data-theme="light"]) .admonition.warning { --c: #f08a78; }
+  :root:not([data-theme="light"]) .admonition.question { --c: #a897f0; }
+  :root:not([data-theme="light"]) .admonition.try { --c: #5fc0b8; }
+  :root:not([data-theme="light"]) .admonition-title::before { color: #12151f; }
 }
+:root[data-theme="dark"] .admonition.key { --c: #f0b85a; }
+:root[data-theme="dark"] .admonition.warning { --c: #f08a78; }
+:root[data-theme="dark"] .admonition.question { --c: #a897f0; }
+:root[data-theme="dark"] .admonition.try { --c: #5fc0b8; }
+:root[data-theme="dark"] .admonition-title::before { color: #12151f; }
 
 /* previous / next */
 .lesson-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: -12px 0 32px; }
@@ -437,3 +477,24 @@ a.wiki {
   .lesson-meta .count { margin-left: 0; }
   .lesson-nav { grid-template-columns: 1fr; } .lesson-nav .next { grid-column: 1; }
 }
+
+/* =================== theme switch =================== */
+:root { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; } }
+.theme-toggle {
+  display: grid; place-items: center; width: 38px; height: 38px; padding: 0; flex: none;
+  border-radius: 50%; background: rgba(255,255,255,.08); color: var(--header-ink);
+  border: 1px solid rgba(255,255,255,.14);
+}
+.theme-toggle:hover { background: rgba(255,255,255,.16); }
+.theme-toggle svg { width: 19px; height: 19px; }
+/* show the icon of the theme you'd switch TO */
+.theme-toggle .sun { display: none; }
+:root[data-theme="dark"] .theme-toggle .sun { display: block; }
+:root[data-theme="dark"] .theme-toggle .moon { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-toggle .sun { display: block; }
+  :root:not([data-theme="light"]) .theme-toggle .moon { display: none; }
+}
+@media (max-width: 700px) { .theme-toggle { margin-left: auto; } }
