@@ -2,6 +2,8 @@
 
 **Political education: understand the issue first, then form your own opinion.**
 
+### ▶ [Watch the demo video](https://youtu.be/tz1zXZ1L_oQ)
+
 Built for the WeMakeDevs × Flagsmith hackathon (Track 1: Test Something Real).
 Three parts:
 
