@@ -4,19 +4,98 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ app_name }}{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=3">
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="{{ url_for('index') }}">{{ app_name }}</a>
-    <span class="tagline">Understand politics first. Then make up your own mind.</span>
+    <div class="top-inner">
+      <a class="brand" href="{{ url_for('index') }}">{{ app_name }}</a>
+      <nav class="sections" aria-label="Sections">
+        <a href="{{ url_for('index') }}" {% if section == 'lessons' %}aria-current="page"{% endif %}>Lessons</a>
+        <a href="{{ url_for('discussions') }}" {% if section == 'discussions' %}aria-current="page"{% endif %}>Discussions</a>
+      </nav>
+      <span class="tagline">Understand politics first. Then make up your own mind.</span>
+    </div>
   </header>
-  <main>{% block main %}{% endblock %}</main>
+
+  <div class="layout{{ ' has-notes' if notes_enabled }}" id="layout">
+    <main>{% block main %}{% endblock %}</main>
+
+    {% if notes_enabled %}
+    <aside class="notes" id="notes" aria-label="My notes">
+      <button type="button" class="notes-toggle" id="notes-toggle" aria-expanded="true" aria-controls="notes-body">
+        <span class="notes-toggle-label">My notes</span><span class="chev" aria-hidden="true">›</span>
+      </button>
+      <div class="notes-body" id="notes-body">
+        <form method="post" action="{{ url_for('create_note') }}" id="note-new" class="note-new">
+          <textarea name="body" rows="3" maxlength="5000" required
+            placeholder="Write a note… link a lesson with [[Lesson title]]"></textarea>
+          <button type="submit">Save note</button>
+        </form>
+        <div id="note-list">{% include "_notes.html" %}</div>
+      </div>
+    </aside>
+    {% endif %}
+  </div>
+
   {% if show_debug %}
   <footer class="debug">
-    Visitor <code>{{ visitor_id }}</code>{% block debug %}{% endblock %}
+    Visitor <code>{{ visitor_id }}</code> · experiment version <code>{{ variant }}</code>
     · <a href="{{ url_for('new_visitor') }}">Become a new visitor</a>
   </footer>
+  {% endif %}
+
+  {% if notes_enabled %}
+  <script>
+  (function () {
+    var layout = document.getElementById("layout");
+    var toggle = document.getElementById("notes-toggle");
+    var list = document.getElementById("note-list");
+    var KEY = "poledu.notesCollapsed";
+
+    function setCollapsed(c) {
+      layout.classList.toggle("notes-collapsed", c);
+      toggle.setAttribute("aria-expanded", String(!c));
+      try { localStorage.setItem(KEY, c ? "1" : "0"); } catch (e) {}
+    }
+    var saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (e) {}
+    // Start collapsed on small screens unless the visitor opened it before.
+    setCollapsed(saved === null ? window.matchMedia("(max-width: 900px)").matches : saved === "1");
+    toggle.addEventListener("click", function () {
+      setCollapsed(!layout.classList.contains("notes-collapsed"));
+    });
+
+    function send(url, data) {
+      return fetch(url, { method: "POST", body: data, headers: { "X-Requested-With": "fetch" } })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (html) { list.innerHTML = html; });
+    }
+
+    document.getElementById("note-new").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var form = e.target;
+      send(form.action, new FormData(form)).then(function () { form.reset(); });
+    });
+
+    list.addEventListener("click", function (e) {
+      var btn = e.target.closest("button[data-act]");
+      if (!btn) return;
+      var note = btn.closest(".note");
+      var act = btn.dataset.act;
+      if (act === "edit" || act === "cancel") {
+        note.classList.toggle("editing", act === "edit");
+        if (act === "edit") note.querySelector("textarea").focus();
+      } else if (act === "save") {
+        var fd = new FormData();
+        fd.append("body", note.querySelector("textarea").value);
+        send(note.dataset.updateUrl, fd);
+      } else if (act === "delete" && confirm("Delete this note?")) {
+        send(note.dataset.deleteUrl, new FormData());
+      }
+    });
+  })();
+  </script>
   {% endif %}
 </body>
 </html>

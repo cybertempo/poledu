@@ -1,0 +1,16 @@
+{% for n in notes %}
+<div class="note" data-update-url="{{ url_for('update_note', note_id=n.id) }}"
+     data-delete-url="{{ url_for('delete_note', note_id=n.id) }}">
+  <div class="note-view">{{ n.html }}</div>
+  <textarea class="note-edit" rows="4" maxlength="5000">{{ n.body }}</textarea>
+  <div class="note-actions">
+    <button type="button" class="link view-only" data-act="edit">Edit</button>
+    <button type="button" class="link view-only" data-act="delete">Delete</button>
+    <button type="button" class="link edit-only" data-act="save">Save</button>
+    <button type="button" class="link edit-only" data-act="cancel">Cancel</button>
+  </div>
+</div>
+{% else %}
+<p class="notes-empty">No notes yet. Notes are private to you, so nobody else can see them.
+  Link lessons with <code>[[Lesson title]]</code>.</p>
+{% endfor %}

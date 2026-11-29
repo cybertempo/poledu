@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import author_fields, anon_toggle_script %}
+{% block title %}{{ thread.title }} · {{ app_name }}{% endblock %}
+
+{% macro post_card(p, is_root=False) %}
+  <article class="post{{ ' root' if is_root }}" id="post-{{ p.id }}">
+    {% if p.hidden %}
+      <p class="hidden-note">Hidden after several reports.</p>
+    {% else %}
+      {% if is_root %}<h1>{{ p.title }}</h1>{% endif %}
+      <header>
+        {% if p.is_anonymous %}<span class="author anon-badge">Anonymous</span>
+        {% else %}<span class="author">{{ p.display_name }}</span>{% endif %}
+        {% if p.mine %}<span class="you">you</span>{% endif %}
+        {% if is_root and p.lesson_slug and p.lesson_slug in by_slug %}
+          · <a class="tag" href="{{ url_for('lesson', slug=p.lesson_slug) }}">{{ by_slug[p.lesson_slug].title }}</a>
+        {% endif %}
+      </header>
+      <div class="body">{{ p.html }}</div>
+      {% if not p.mine %}
+      <form method="post" action="{{ url_for('report_post', post_id=p.id) }}" class="report">
+        <button type="submit" {{ 'disabled' if p.reported_by_me }}>
+          {{ 'Reported' if p.reported_by_me else 'Report' }}</button>
+      </form>
+      {% endif %}
+    {% endif %}
+  </article>
+{% endmacro %}
+
+{% block main %}
+<nav class="crumbs"><a href="{{ url_for('discussions') }}">All discussions</a></nav>
+<div class="thread">
+  {{ post_card(thread, True) }}
+</div>
+
+<h2>{{ replies|length }} repl{{ 'y' if replies|length == 1 else 'ies' }}</h2>
+{% if replies %}
+<div class="thread">
+  {% for r in replies %}{{ post_card(r) }}{% endfor %}
+</div>
+{% endif %}
+
+{% if not thread.hidden %}
+<form method="post" action="{{ url_for('reply', post_id=thread.id) }}" class="card-form" id="reply">
+  <label>Your reply
+    <textarea name="body" rows="4" maxlength="4000" required
+      placeholder="Add to the discussion. Criticise ideas, not people."></textarea>
+  </label>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  {{ author_fields("reply", name, anonymous_allowed) }}
+  <button type="submit">Reply</button>
+</form>
+{{ anon_toggle_script() }}
+{% endif %}
+{% endblock %}

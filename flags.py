@@ -4,6 +4,7 @@ Flags used by the app:
   anonymous_posting  multivariate, the A/B test. 'control' = posts show your name,
                      'anonymous' = a "Post anonymously" option is offered.
   wiki_links         on/off release flag and kill switch for [[Lesson title]] links.
+  notes_sidebar      on/off release flag for the personal notes sidebar.
 
 Events sent (names must match the metrics in Flagsmith exactly, case included):
   question_posted    a visitor asked a question (main metric, should go up)
@@ -19,6 +20,7 @@ from flagsmith.models import DefaultFlag
 
 EXPERIMENT_FLAG = "anonymous_posting"
 WIKI_FLAG = "wiki_links"
+NOTES_FLAG = "notes_sidebar"
 EVENT_QUESTION = "question_posted"
 EVENT_REPORTED = "post_reported"
 
@@ -78,8 +80,13 @@ class VisitorFlags:
     def wiki_links(self) -> bool:
         return self._flags.is_feature_enabled(WIKI_FLAG)
 
+    @property
+    def notes(self) -> bool:
+        return self._flags.is_feature_enabled(NOTES_FLAG)
+
     def record_exposure(self) -> None:
-        """Call where the visitor actually SEES the variation (the post form).
+        """Call where the visitor actually SEES the variation: any page with a
+        "Start a discussion" button or a post form.
 
         Same checks as the SDK's get_experiment_flag(): only an enabled flag,
         for a visitor enrolled in a running experiment, with a variant key.

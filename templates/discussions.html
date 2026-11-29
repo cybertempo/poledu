@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import start_button, discussion_item %}
+{% block title %}Discussions · {{ app_name }}{% endblock %}
+
+{% block main %}
+<section class="intro">
+  <div class="section-head">
+    <h1>Discussions</h1>
+    {{ start_button(anonymous_allowed, current_lesson) }}
+  </div>
+  <p>Ask questions, share what you've read, and talk it through. Good faith only:
+     criticise ideas, not people. See <a href="{{ url_for('lesson', slug='disagree-well') }}">How to disagree well</a>.</p>
+</section>
+
+<form method="get" class="filter">
+  <label for="lesson-filter">Show</label>
+  <select id="lesson-filter" name="lesson" onchange="this.form.submit()">
+    <option value="">All discussions</option>
+    {% for l in lessons %}
+      <option value="{{ l.slug }}" {{ 'selected' if current_lesson == l.slug }}>About: {{ l.title }}</option>
+    {% endfor %}
+  </select>
+  <noscript><button type="submit">Go</button></noscript>
+</form>
+
+{% if discussions %}
+  <ul class="disc-list">
+    {% for d in discussions %}{{ discussion_item(d, by_slug) }}{% endfor %}
+  </ul>
+{% else %}
+  <p class="empty">Nothing here yet. Start the first discussion.</p>
+{% endif %}
+{% endblock %}

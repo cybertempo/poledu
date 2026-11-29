@@ -1,9 +1,10 @@
 """Poledu: political education. Short, balanced lessons on politics and the
-subjects underneath it (psychology, ethics, economics, geography), with a
-discussion thread under each one. The A/B test asks whether offering "Post
-anonymously" gets more people to ask a question. Flagsmith code is in flags.py.
+subjects underneath it (psychology, ethics, economics, geography), a separate
+Discussions section, and a private notes sidebar. The A/B test asks whether
+offering "Post anonymously" gets more people to start a discussion.
+Flagsmith code is in flags.py.
 
-Run:  .venv/bin/flask --app app run --debug
+Run:  .venv/bin/flask --app app run --port 5057
 """
 import os
 import pathlib
@@ -25,7 +26,9 @@ LESSON_DIR = ROOT / "lessons"
 VISITOR_COOKIE = "vid"
 VISITOR_RE = re.compile(r"^v_[0-9a-f]{32}$")
 HIDE_AFTER_REPORTS = 3
-MAX_BODY = 2000
+MAX_BODY = 4000
+MAX_NOTE = 5000
+MAX_NOTES = 200
 WIKI_RE = re.compile(r"\[\[([^\[\]\n]{1,80})\]\]")
 SHOW_DEBUG = os.environ.get("SHOW_DEBUG") == "1"
 
@@ -34,15 +37,18 @@ app = Flask(__name__)
 
 # ---------------------------------------------------------------- database
 
+SCHEMA_VERSION = 2
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS visitors (
+CREATE TABLE visitors (
     id TEXT PRIMARY KEY,
     display_name TEXT
 );
-CREATE TABLE IF NOT EXISTS posts (
+-- A discussion is a post with a title and no parent; replies have a parent.
+CREATE TABLE posts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    lesson_slug TEXT NOT NULL,
     parent_id INTEGER REFERENCES posts(id),
+    title TEXT,
+    lesson_slug TEXT,             -- optional: the lesson a discussion is about
     visitor_id TEXT NOT NULL,
     display_name TEXT,            -- NULL for anonymous posts: the name is never stored
     is_anonymous INTEGER NOT NULL DEFAULT 0,
@@ -50,12 +56,30 @@ CREATE TABLE IF NOT EXISTS posts (
     report_count INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
-CREATE TABLE IF NOT EXISTS reports (
+CREATE TABLE reports (
     post_id INTEGER NOT NULL REFERENCES posts(id),
     reporter_id TEXT NOT NULL,
     PRIMARY KEY (post_id, reporter_id)
 );
+-- Private notes: only the visitor who wrote them can see them.
+CREATE TABLE notes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    visitor_id TEXT NOT NULL,
+    body TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 """
+
+
+def init_db() -> None:
+    """Create the tables. An older local database (dev data only) is rebuilt."""
+    with sqlite3.connect(DB_PATH) as conn:
+        if conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION:
+            return
+        for table in ("notes", "reports", "posts", "visitors"):
+            conn.execute(f"DROP TABLE IF EXISTS {table}")
+        conn.executescript(SCHEMA)
+        conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
 def db() -> sqlite3.Connection:
@@ -72,8 +96,7 @@ def close_db(_exc):
         conn.close()
 
 
-with sqlite3.connect(DB_PATH) as _conn:
-    _conn.executescript(SCHEMA)
+init_db()
 
 
 # ----------------------------------------------------------------- lessons
@@ -112,8 +135,8 @@ def lesson_html(lesson: dict, wiki_on: bool) -> Markup:
     return Markup(markdown.markdown(source, extensions=["tables"]))
 
 
-def post_html(body: str, wiki_on: bool) -> Markup:
-    """User text: escape every piece, then add [[links]] and line breaks."""
+def text_html(body: str, wiki_on: bool) -> Markup:
+    """User text (posts, notes): escape every piece, then add [[links]] and line breaks."""
     out, pos = [], 0
     for m in WIKI_RE.finditer(body):
         out.append(escape(body[pos:m.start()]))
@@ -147,93 +170,188 @@ def set_visitor_cookie(response):
     return response
 
 
+def visitor_flags() -> flags.VisitorFlags:
+    """One Flagsmith call per request, shared by everything on the page."""
+    if "vf" not in g:
+        g.vf = flags.VisitorFlags(g.vid)
+    return g.vf
+
+
 def remembered_name() -> str:
     row = db().execute("SELECT display_name FROM visitors WHERE id = ?", (g.vid,)).fetchone()
     return row["display_name"] if row and row["display_name"] else ""
 
 
+def my_notes() -> list[dict]:
+    wiki_on = visitor_flags().wiki_links
+    rows = db().execute("SELECT * FROM notes WHERE visitor_id = ? ORDER BY updated_at DESC, id DESC",
+                        (g.vid,)).fetchall()
+    return [dict(r, html=text_html(r["body"], wiki_on)) for r in rows]
+
+
 @app.context_processor
 def template_globals():
-    return {"app_name": APP_NAME, "lessons": LESSONS, "show_debug": SHOW_DEBUG,
-            "visitor_id": g.get("vid")}
+    vf = visitor_flags()
+    return {"app_name": APP_NAME, "lessons": LESSONS, "by_slug": BY_SLUG,
+            "show_debug": SHOW_DEBUG, "visitor_id": g.get("vid"),
+            "variant": vf.variant, "anonymous_allowed": vf.anonymous_allowed,
+            "notes_enabled": vf.notes, "section": g.get("section", "")}
 
 
-# ------------------------------------------------------------------ routes
+# ----------------------------------------------------------------- lessons
 
 @app.get("/")
 def index():
+    g.section = "lessons"
     counts = dict(db().execute(
-        "SELECT lesson_slug, COUNT(*) FROM posts WHERE parent_id IS NULL GROUP BY lesson_slug"))
-    return render_template("index.html", counts=counts)
+        "SELECT lesson_slug, COUNT(*) FROM posts WHERE parent_id IS NULL AND lesson_slug IS NOT NULL"
+        " GROUP BY lesson_slug"))
+    return render_template("index.html", counts=counts, notes=my_notes())
 
 
 @app.get("/lesson/<slug>")
 def lesson(slug):
+    g.section = "lessons"
     lesson = BY_SLUG.get(slug) or abort(404)
-    vf = flags.VisitorFlags(g.vid)
-    vf.record_exposure()  # this page shows the post form, i.e. the variation
-
-    rows = db().execute(
-        "SELECT * FROM posts WHERE lesson_slug = ? ORDER BY created_at, id", (slug,)).fetchall()
-    reported = {r["post_id"] for r in db().execute(
-        "SELECT post_id FROM reports WHERE reporter_id = ?", (g.vid,))}
-    questions, replies = [], {}
-    for row in rows:
-        post = dict(row)
-        post["html"] = post_html(post["body"], vf.wiki_links)
-        post["hidden"] = post["report_count"] >= HIDE_AFTER_REPORTS
-        post["mine"] = post["visitor_id"] == g.vid
-        post["reported_by_me"] = post["id"] in reported
-        if post["parent_id"] is None:
-            questions.append(post)
-        else:
-            replies.setdefault(post["parent_id"], []).append(post)
-    questions.reverse()  # newest question first, replies stay oldest first
-
+    vf = visitor_flags()
+    vf.record_exposure()  # the "Start a discussion" button shows the variation
     return render_template(
         "lesson.html", lesson=lesson, content=lesson_html(lesson, vf.wiki_links),
-        questions=questions, replies=replies, anonymous_allowed=vf.anonymous_allowed,
-        variant=vf.variant, name=remembered_name(), error=request.args.get("error"))
+        discussions=list_discussions(lesson_slug=slug), notes=my_notes())
 
 
-@app.post("/lesson/<slug>/post")
-def create_post(slug):
-    BY_SLUG.get(slug) or abort(404)
-    body = request.form.get("body", "").strip()
+# ------------------------------------------------------------- discussions
+
+def list_discussions(lesson_slug=None) -> list[dict]:
+    sql = """
+        SELECT p.*, COUNT(r.id) AS reply_count,
+               COALESCE(MAX(r.created_at), p.created_at) AS last_activity
+        FROM posts p LEFT JOIN posts r ON r.parent_id = p.id
+        WHERE p.parent_id IS NULL {where}
+        GROUP BY p.id ORDER BY last_activity DESC, p.id DESC"""
+    if lesson_slug:
+        rows = db().execute(sql.format(where="AND p.lesson_slug = ?"), (lesson_slug,)).fetchall()
+    else:
+        rows = db().execute(sql.format(where="")).fetchall()
+    out = []
+    for row in rows:
+        d = dict(row)
+        d["hidden"] = d["report_count"] >= HIDE_AFTER_REPORTS
+        plain = WIKI_RE.sub(lambda m: m.group(1), d["body"])
+        d["excerpt"] = plain[:180] + ("…" if len(plain) > 180 else "")
+        out.append(d)
+    return out
+
+
+def author_from_form(vf: flags.VisitorFlags):
+    """Returns (anonymous, name, error). The variant comes from Flagsmith, never
+    from the form, so a hand-made request can't post anonymously from control."""
     name = request.form.get("display_name", "").strip()
-    parent_id = request.form.get("parent_id", type=int)
-    # Never trust the form for the variant: ask Flagsmith again for this visitor.
-    vf = flags.VisitorFlags(g.vid)
     anonymous = vf.anonymous_allowed and request.form.get("anonymous") == "on"
+    if not anonymous and not (2 <= len(name) <= 30):
+        return anonymous, name, "Add a display name (2 to 30 characters)."
+    return anonymous, name, None
 
-    error = None
-    if not body:
-        error = "Write something first."
-    elif len(body) > MAX_BODY:
-        error = f"Keep it under {MAX_BODY} characters."
-    elif not anonymous and not (2 <= len(name) <= 30):
-        error = "Add a display name (2 to 30 characters)."
-    if parent_id is not None and not db().execute(
-            "SELECT 1 FROM posts WHERE id = ? AND lesson_slug = ? AND parent_id IS NULL",
-            (parent_id, slug)).fetchone():
+
+def remember_name(name: str) -> None:
+    if name:
+        db().execute("INSERT INTO visitors (id, display_name) VALUES (?, ?)"
+                     " ON CONFLICT(id) DO UPDATE SET display_name = excluded.display_name",
+                     (g.vid, name))
+
+
+@app.get("/discussions")
+def discussions():
+    g.section = "discussions"
+    slug = request.args.get("lesson") or None
+    if slug and slug not in BY_SLUG:
+        abort(404)
+    visitor_flags().record_exposure()
+    return render_template("discussions.html", discussions=list_discussions(slug),
+                           current_lesson=slug, notes=my_notes())
+
+
+@app.get("/discussions/new")
+def new_discussion():
+    g.section = "discussions"
+    visitor_flags().record_exposure()
+    return render_template("new_discussion.html", name=remembered_name(), notes=my_notes(),
+                           form={"lesson": request.args.get("lesson", "")}, error=None)
+
+
+@app.post("/discussions")
+def create_discussion():
+    g.section = "discussions"
+    vf = visitor_flags()
+    title = request.form.get("title", "").strip()
+    body = request.form.get("body", "").strip()
+    slug = request.form.get("lesson") or None
+    anonymous, name, error = author_from_form(vf)
+    if slug and slug not in BY_SLUG:
         abort(400)
+    if not (5 <= len(title) <= 120):
+        error = "Give it a title (5 to 120 characters)."
+    elif not body or len(body) > MAX_BODY:
+        error = f"Write your post (up to {MAX_BODY} characters)."
     if error:
-        return redirect(url_for("lesson", slug=slug, error=error) + "#ask")
+        form = {"title": title, "body": body, "lesson": slug or "", "anonymous": anonymous}
+        return render_template("new_discussion.html", name=name, notes=my_notes(),
+                               form=form, error=error), 400
 
     conn = db()
     cur = conn.execute(
-        "INSERT INTO posts (lesson_slug, parent_id, visitor_id, display_name, is_anonymous, body)"
+        "INSERT INTO posts (title, lesson_slug, visitor_id, display_name, is_anonymous, body)"
         " VALUES (?, ?, ?, ?, ?, ?)",
-        (slug, parent_id, g.vid, None if anonymous else name, int(anonymous), body))
-    if name:
-        conn.execute("INSERT INTO visitors (id, display_name) VALUES (?, ?)"
-                     " ON CONFLICT(id) DO UPDATE SET display_name = excluded.display_name",
-                     (g.vid, name))
+        (title, slug, g.vid, None if anonymous else name, int(anonymous), body))
+    remember_name(name)
     conn.commit()
+    flags.track_question(g.vid)  # the conversion: this visitor started a discussion
+    return redirect(url_for("discussion", post_id=cur.lastrowid))
 
-    if parent_id is None:
-        flags.track_question(g.vid)  # the conversion: this visitor asked a question
-    return redirect(url_for("lesson", slug=slug) + f"#post-{cur.lastrowid}")
+
+@app.get("/discussions/<int:post_id>")
+def discussion(post_id):
+    g.section = "discussions"
+    vf = visitor_flags()
+    conn = db()
+    root = conn.execute("SELECT * FROM posts WHERE id = ? AND parent_id IS NULL",
+                        (post_id,)).fetchone() or abort(404)
+    rows = [root] + conn.execute("SELECT * FROM posts WHERE parent_id = ? ORDER BY created_at, id",
+                                 (post_id,)).fetchall()
+    reported = {r["post_id"] for r in conn.execute(
+        "SELECT post_id FROM reports WHERE reporter_id = ?", (g.vid,))}
+    posts = []
+    for row in rows:
+        p = dict(row)
+        p["html"] = text_html(p["body"], vf.wiki_links)
+        p["hidden"] = p["report_count"] >= HIDE_AFTER_REPORTS
+        p["mine"] = p["visitor_id"] == g.vid
+        p["reported_by_me"] = p["id"] in reported
+        posts.append(p)
+    vf.record_exposure()  # the reply form shows the variation
+    return render_template("discussion.html", thread=posts[0], replies=posts[1:],
+                           name=remembered_name(), notes=my_notes(),
+                           error=request.args.get("error"))
+
+
+@app.post("/discussions/<int:post_id>/reply")
+def reply(post_id):
+    conn = db()
+    conn.execute("SELECT 1 FROM posts WHERE id = ? AND parent_id IS NULL",
+                 (post_id,)).fetchone() or abort(404)
+    body = request.form.get("body", "").strip()
+    anonymous, name, error = author_from_form(visitor_flags())
+    if not body or len(body) > MAX_BODY:
+        error = f"Write your reply (up to {MAX_BODY} characters)."
+    if error:
+        return redirect(url_for("discussion", post_id=post_id, error=error) + "#reply")
+    cur = conn.execute(
+        "INSERT INTO posts (parent_id, visitor_id, display_name, is_anonymous, body)"
+        " VALUES (?, ?, ?, ?, ?)",
+        (post_id, g.vid, None if anonymous else name, int(anonymous), body))
+    remember_name(name)
+    conn.commit()
+    return redirect(url_for("discussion", post_id=post_id) + f"#post-{cur.lastrowid}")
 
 
 @app.post("/post/<int:post_id>/report")
@@ -247,14 +365,61 @@ def report_post(post_id):
             conn.execute("UPDATE posts SET report_count = report_count + 1 WHERE id = ?", (post_id,))
             conn.commit()
             flags.track_reported(post["visitor_id"])
-    return redirect(url_for("lesson", slug=post["lesson_slug"]) + f"#post-{post_id}")
+    thread_id = post["parent_id"] or post["id"]
+    return redirect(url_for("discussion", post_id=thread_id) + f"#post-{post_id}")
 
+
+# ------------------------------------------------------------------- notes
+
+def notes_response():
+    """The notes sidebar updates in place via fetch(); without JavaScript, go back."""
+    if request.headers.get("X-Requested-With") == "fetch":
+        return render_template("_notes.html", notes=my_notes())
+    return redirect(request.referrer or url_for("index"))
+
+
+def require_notes():
+    if not visitor_flags().notes:
+        abort(404)
+
+
+@app.post("/notes")
+def create_note():
+    require_notes()
+    body = request.form.get("body", "").strip()[:MAX_NOTE]
+    count = db().execute("SELECT COUNT(*) FROM notes WHERE visitor_id = ?", (g.vid,)).fetchone()[0]
+    if body and count < MAX_NOTES:
+        db().execute("INSERT INTO notes (visitor_id, body) VALUES (?, ?)", (g.vid, body))
+        db().commit()
+    return notes_response()
+
+
+@app.post("/notes/<int:note_id>")
+def update_note(note_id):
+    require_notes()
+    body = request.form.get("body", "").strip()[:MAX_NOTE]
+    if body:
+        db().execute("UPDATE notes SET body = ?, updated_at = datetime('now')"
+                     " WHERE id = ? AND visitor_id = ?", (body, note_id, g.vid))
+        db().commit()
+    return notes_response()
+
+
+@app.post("/notes/<int:note_id>/delete")
+def delete_note(note_id):
+    require_notes()
+    db().execute("DELETE FROM notes WHERE id = ? AND visitor_id = ?", (note_id, g.vid))
+    db().commit()
+    return notes_response()
+
+
+# -------------------------------------------------------------------- misc
 
 @app.get("/new-visitor")
 def new_visitor():
     """Demo helper (debug footer only): forget this browser's ID and start fresh."""
     if not SHOW_DEBUG:
         abort(404)
-    response = make_response(redirect(request.referrer or url_for("index")))
+    response = make_response(redirect(url_for("index")))
     response.delete_cookie(VISITOR_COOKIE)
     return response

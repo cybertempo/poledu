@@ -1,0 +1,57 @@
+{# Who is posting. In the 'anonymous' version of the experiment, visitors can
+   tick "Post anonymously"; in 'control' they always post under a name. #}
+{% macro author_fields(form_id, name, anonymous_allowed, checked=False) %}
+  {% if anonymous_allowed %}
+    <label class="anon">
+      <input type="checkbox" name="anonymous" data-anon-for="{{ form_id }}" {{ 'checked' if checked }}>
+      Post anonymously <span class="hint">(no name is shown or stored)</span>
+    </label>
+  {% endif %}
+  <label class="name" id="{{ form_id }}-name" {{ 'hidden' if checked }}>
+    Display name
+    <input type="text" name="display_name" value="{{ name }}" minlength="2" maxlength="30"
+           {{ '' if checked else 'required' }} autocomplete="nickname">
+    <span class="hint">Shown with your post.</span>
+  </label>
+{% endmacro %}
+
+{# The button that starts a discussion. Its sub-label is where the 'anonymous'
+   version first becomes visible, so pages showing it record an exposure. #}
+{% macro start_button(anonymous_allowed, lesson_slug=None) %}
+  <a class="button start" href="{{ url_for('new_discussion', lesson=lesson_slug) if lesson_slug else url_for('new_discussion') }}">
+    Start a discussion
+    {% if anonymous_allowed %}<span class="start-sub">You can post anonymously</span>{% endif %}
+  </a>
+{% endmacro %}
+
+{% macro discussion_item(d, by_slug) %}
+  <li class="disc-item">
+    <a href="{{ url_for('discussion', post_id=d.id) }}">
+      {% if d.hidden %}
+        <span class="disc-title muted">Hidden after several reports</span>
+      {% else %}
+        <span class="disc-title">{{ d.title }}</span>
+        <span class="disc-excerpt">{{ d.excerpt }}</span>
+      {% endif %}
+      <span class="disc-meta">
+        {% if d.is_anonymous %}<span class="anon-badge">Anonymous</span>{% else %}{{ d.display_name }}{% endif %}
+        · {{ d.reply_count }} repl{{ 'y' if d.reply_count == 1 else 'ies' }}
+        {% if d.lesson_slug and d.lesson_slug in by_slug %}· <span class="tag">{{ by_slug[d.lesson_slug].title }}</span>{% endif %}
+      </span>
+    </a>
+  </li>
+{% endmacro %}
+
+{% macro anon_toggle_script() %}
+<script>
+  // "Post anonymously" hides the name field and stops requiring it.
+  document.querySelectorAll("[data-anon-for]").forEach(function (box) {
+    var label = document.getElementById(box.dataset.anonFor + "-name");
+    var input = label.querySelector("input");
+    box.addEventListener("change", function () {
+      label.hidden = box.checked;
+      input.required = !box.checked;
+    });
+  });
+</script>
+{% endmacro %}

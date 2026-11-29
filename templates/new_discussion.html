@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import author_fields, anon_toggle_script %}
+{% block title %}Start a discussion · {{ app_name }}{% endblock %}
+
+{% block main %}
+<nav class="crumbs"><a href="{{ url_for('discussions') }}">All discussions</a></nav>
+<h1>Start a discussion</h1>
+
+<form method="post" action="{{ url_for('create_discussion') }}" class="card-form">
+  <label>Title
+    <input type="text" name="title" value="{{ form.title or '' }}" minlength="5" maxlength="120" required
+           placeholder="e.g. Why do some countries have two big parties and others many?">
+  </label>
+  <label>Your post
+    <textarea name="body" rows="7" maxlength="4000" required
+      placeholder="No question is too basic. Ask in good faith; criticise ideas, not people. Link a lesson with [[Lesson title]].">{{ form.body or '' }}</textarea>
+  </label>
+  <label>Related lesson <span class="hint">(optional)</span>
+    <select name="lesson">
+      <option value="">None</option>
+      {% for l in lessons %}
+        <option value="{{ l.slug }}" {{ 'selected' if form.lesson == l.slug }}>{{ l.title }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  {{ author_fields("new", name, anonymous_allowed, form.anonymous) }}
+  <button type="submit">Post discussion</button>
+</form>
+{{ anon_toggle_script() }}
+{% endblock %}

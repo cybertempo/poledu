@@ -2,11 +2,16 @@
 
 **Political education: understand the issue first, then form your own opinion.**
 
-Short, balanced lessons on politics and the subjects underneath it (psychology,
-ethics, economics, geography, critical thinking), with a discussion thread under
-every lesson. Lessons explain the main viewpoints and trade-offs; they never tell
-you which side to pick. Built for the WeMakeDevs × Flagsmith hackathon (Track 1:
-Test Something Real).
+Built for the WeMakeDevs × Flagsmith hackathon (Track 1: Test Something Real).
+Three parts:
+
+- **Lessons:** short, balanced lessons on politics and the subjects underneath it
+  (psychology, ethics, economics, geography, critical thinking). They explain the
+  main viewpoints and trade-offs and never tell you which side to pick.
+- **Discussions:** a separate section for full discussions: start a thread,
+  reply, tag it to a lesson, report abuse.
+- **My notes:** a collapsible sidebar on every page for private notes. Link any
+  lesson with `[[Lesson title]]`, in notes, posts and lessons alike.
 
 ## Why anonymity is the experiment
 
@@ -19,16 +24,18 @@ good; we test both sides of the trade-off.
 ## The experiment
 
 **Question:** on political topics, does offering "Post anonymously" get more
-people to ask a question, without bringing more abuse?
+people to start a discussion, without bringing more abuse?
 
 | | `control` | `anonymous` |
 |---|---|---|
-| Post form | Must post under a display name | Can tick "Post anonymously" (no name shown or stored) |
+| "Start a discussion" button | Plain | Says "You can post anonymously" |
+| Post and reply forms | Must post under a display name | Can tick "Post anonymously" (no name shown or stored) |
 
 - **Flag:** `anonymous_posting` (multivariate), visitors split 50/50 by Flagsmith Experimentation
-- **Main metric:** `question_posted`: did the visitor ask at least one question? (should go up)
+- **Main metric:** `question_posted`: did the visitor start at least one discussion? (should go up)
 - **Guardrail metric:** `post_reported`: was one of the visitor's posts reported? (should go down)
-- **Release flag / kill switch:** `wiki_links` turns `[[Lesson title]]` into links
+- **Release flags / kill switches:** `wiki_links` turns `[[Lesson title]]` into links;
+  `notes_sidebar` shows the notes sidebar
 
 ## How Flagsmith is used
 
@@ -36,13 +43,14 @@ All Flagsmith code is in [`flags.py`](flags.py):
 
 1. Each visitor gets a random ID in a cookie (no name or email). That ID is the
    Flagsmith identity, so exposures and conversions can be joined.
-2. The lesson page fetches the visitor's flags in one call and records an
-   **exposure** where the post form, and so the variation, is shown.
-3. Posting a question sends `question_posted`; a report sends `post_reported`
+2. Each page fetches the visitor's flags in one call. Pages that show the
+   variation (the "Start a discussion" button or a post form) record an
+   **exposure**; Flagsmith de-duplicates them per visitor.
+3. Starting a discussion sends `question_posted`; a report sends `post_reported`
    under the post author's identity.
 4. The server re-checks the variant on every post, so a hand-made request can't
    post anonymously from the `control` group.
-5. If Flagsmith is unreachable, everyone gets `control` and links are off.
+5. If Flagsmith is unreachable, everyone gets `control`, and links and notes are off.
 
 ## Run it locally
 
