@@ -49,6 +49,23 @@ The Flagsmith environment key is read from `FLAGSMITH_ENVIRONMENT_KEY`, or from
 `flagsmith.json` (written by `flagsmith init`). It is a client-side key, meant to
 be public.
 
+## Simulated traffic
+
+A hackathon is too short to collect real traffic, so
+[`scripts/simulate_traffic.py`](scripts/simulate_traffic.py) plays the part of
+many visitors. Each one gets the experiment flag (Flagsmith assigns a version
+and records the exposure), then asks a question or gets reported with a set
+probability:
+
+```bash
+.venv/bin/python scripts/simulate_traffic.py --visitors 800
+```
+
+**These probabilities are our assumptions, not measurements** (defaults: 10% ask
+in `control`, 15% with anonymity, 5% of askers reported in both). The results
+show the experiment pipeline and Flagsmith's analysis working end to end; only
+real visitors can answer the question itself.
+
 ## Writing lessons
 
 Each lesson is a Markdown file in [`lessons/`](lessons/) named `NN-slug.md`. The
