@@ -4,9 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ app_name }}{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=4">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=5">
+  {% if notes_enabled %}
+  <script>
+    // Apply the saved sidebar state before the page paints, so it doesn't jump.
+    (function () {
+      var c = null;
+      try { c = localStorage.getItem("poledu.notesCollapsed"); } catch (e) {}
+      if (c === null) c = window.matchMedia("(max-width: 640px)").matches ? "1" : "0";
+      if (c === "1") document.documentElement.classList.add("notes-collapsed");
+    })();
+  </script>
+  {% endif %}
 </head>
-<body>
+<body class="app">
   <header class="top">
     <div class="top-inner">
       <a class="brand" href="{{ url_for('index') }}">{{ app_name }}</a>
@@ -18,13 +29,18 @@
     </div>
   </header>
 
-  <div class="layout{{ ' has-notes' if notes_enabled }}" id="layout">
-    <main>{% block main %}{% endblock %}</main>
-
+  <div class="shell{{ ' has-notes' if notes_enabled }}">
     {% if notes_enabled %}
     <aside class="notes" id="notes" aria-label="My notes">
-      <button type="button" class="notes-toggle" id="notes-toggle" aria-expanded="true" aria-controls="notes-body">
-        <span class="notes-toggle-label">My notes</span><span class="chev" aria-hidden="true">›</span>
+      <button type="button" class="notes-toggle" id="notes-toggle" aria-controls="notes-body"
+              title="Show or hide my notes">
+        <svg class="notes-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                d="M6 3h9l4 4v14H6zM15 3v4h4M9 11h7M9 15h7M9 19h4"/>
+        </svg>
+        <span class="notes-title">My notes</span>
+        <span class="notes-count" id="notes-count">{{ notes|length }}</span>
+        <span class="chev" aria-hidden="true">«</span>
       </button>
       <div class="notes-body" id="notes-body">
         <form method="post" action="{{ url_for('create_note') }}" id="note-new" class="note-new">
@@ -36,6 +52,10 @@
       </div>
     </aside>
     {% endif %}
+
+    <div class="content" id="content">
+      <main>{% block main %}{% endblock %}</main>
+    </div>
   </div>
 
   {% if show_debug %}
@@ -48,28 +68,28 @@
   {% if notes_enabled %}
   <script>
   (function () {
-    var layout = document.getElementById("layout");
+    var root = document.documentElement;
     var toggle = document.getElementById("notes-toggle");
     var list = document.getElementById("note-list");
+    var count = document.getElementById("notes-count");
     var KEY = "poledu.notesCollapsed";
 
-    function setCollapsed(c) {
-      layout.classList.toggle("notes-collapsed", c);
-      toggle.setAttribute("aria-expanded", String(!c));
-      try { localStorage.setItem(KEY, c ? "1" : "0"); } catch (e) {}
+    function sync() {
+      toggle.setAttribute("aria-expanded", String(!root.classList.contains("notes-collapsed")));
+      count.textContent = list.querySelectorAll(".note").length;
     }
-    var saved = null;
-    try { saved = localStorage.getItem(KEY); } catch (e) {}
-    // Start collapsed on small screens unless the visitor opened it before.
-    setCollapsed(saved === null ? window.matchMedia("(max-width: 900px)").matches : saved === "1");
+    sync();
     toggle.addEventListener("click", function () {
-      setCollapsed(!layout.classList.contains("notes-collapsed"));
+      var c = root.classList.toggle("notes-collapsed");
+      try { localStorage.setItem(KEY, c ? "1" : "0"); } catch (e) {}
+      sync();
+      if (!c) { var t = document.querySelector("#note-new textarea"); if (t) t.focus(); }
     });
 
     function send(url, data) {
       return fetch(url, { method: "POST", body: data, headers: { "X-Requested-With": "fetch" } })
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-        .then(function (html) { list.innerHTML = html; });
+        .then(function (html) { list.innerHTML = html; sync(); });
     }
 
     document.getElementById("note-new").addEventListener("submit", function (e) {
