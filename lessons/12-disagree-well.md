@@ -2,6 +2,9 @@
 
 *Critical thinking · 4 minutes*
 
+!!! goal "In this lesson"
+    Learn five habits for disagreeing about politics in a way that builds understanding instead of hostility.
+
 ## The goal is understanding, not winning
 
 You will meet people who disagree with you about politics, and some of them will
@@ -31,12 +34,17 @@ and unpopular ones. Ask in good faith, criticise ideas rather than people, and
 report posts that attack someone. The goal is the one this whole course is
 built on: **form your own opinion, after you understand the issue.**
 
-## Think about it
+!!! key "Key idea"
+    The goal of a political conversation is understanding, not winning.
 
-- Write the strongest argument for a view you disagree with.
-- What evidence would change your mind on an issue you care about?
+!!! warning "Common misconception"
+    "Changing your mind means you lost." Updating your view when the evidence changes is the whole point of learning.
 
-Back to the start: [[What is politics]] · Related: [[Why we believe what we believe]]
+!!! try "Try it"
+    - Write the strongest argument for a view you disagree with.
+    - What evidence would change your mind on an issue you care about?
+
+**Related:** [[What is politics]] · [[Why we believe what we believe]]
 
 *Sources: Sam Wineburg and Sarah McGrew, "Lateral Reading" (Stanford History
 Education Group, 2017); Julia Galef, The Scout Mindset (2021).*

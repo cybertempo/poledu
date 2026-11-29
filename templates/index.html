@@ -11,6 +11,8 @@
     <li>Sources on every lesson</li>
     <li>Ask anonymously</li>
   </ul>
+  <blockquote class="motto">Informed without being blindly loyal, sceptical without being cynical,
+    persuasive without being manipulative.</blockquote>
 </section>
 
 <div class="list-head">
@@ -19,10 +21,10 @@
 </div>
 <ol class="lesson-list" id="lesson-list">
   {% for l in lessons %}
-  <li data-slug="{{ l.slug }}">
+  <li data-slug="{{ l.slug }}" class="subj-{{ l.subject_key }}">
     <a href="{{ url_for('lesson', slug=l.slug) }}">
       <span class="num"><span>{{ loop.index }}</span></span>
-      <span class="title">{{ l.title }}{% if l.subtitle %}<span class="sub">{{ l.subtitle }}</span>{% endif %}</span>
+      <span class="title">{{ l.title }}<span class="sub"><span class="subject-chip">{{ l.subject }}</span>{% if l.minutes %} {{ l.minutes }}{% endif %}</span></span>
       <span class="meta">{{ counts.get(l.slug, 0) }} discussion{{ '' if counts.get(l.slug, 0) == 1 else 's' }}</span>
     </a>
   </li>

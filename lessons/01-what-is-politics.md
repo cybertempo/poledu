@@ -2,6 +2,9 @@
 
 *Politics · 4 minutes*
 
+!!! goal "In this lesson"
+    Understand what politics is, the difference between power, authority and legitimacy, and the main ways societies make decisions.
+
 ## Who gets what, when, how
 
 Any group of people has to make decisions together: a family, a school, a
@@ -36,12 +39,17 @@ Most real countries mix these features, and people disagree about which mix
 works best. That disagreement is what the rest of this course helps you think
 through.
 
-## Think about it
+!!! key "Key idea"
+    Politics isn't only elections. It is any way a group decides who gets what.
 
-- Name a decision in your daily life that is "political" by this definition.
-- Where does the authority of your country's government come from?
+!!! warning "Common misconception"
+    "I'm not into politics." If you pay taxes, use public roads or follow rules at school or work, politics already shapes your life.
 
-Next: [[The political spectrum]]
+!!! try "Try it"
+    - Name a decision in your daily life that is "political" by this definition.
+    - Where does the authority of your country's government come from?
+
+**Related:** [[The political spectrum]]
 
 *Sources: Harold Lasswell, Politics: Who Gets What, When, How (1936); Max Weber,
 "Politics as a Vocation" (1919).*

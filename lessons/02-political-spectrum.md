@@ -2,6 +2,9 @@
 
 *Politics · 4 minutes*
 
+!!! goal "In this lesson"
+    Learn where "left" and "right" came from, and why two questions describe political views better than one line.
+
 ## Where "left" and "right" came from
 
 The terms come from the French National Assembly of 1789. Supporters of the
@@ -35,12 +38,17 @@ as two-axis models such as the Nolan chart do:
 These are rough labels, not boxes to put people in. Real movements and parties
 rarely fit neatly.
 
-## Think about it
+!!! key "Key idea"
+    Two questions, one about the economy and one about personal freedom, describe views better than a single left-right line.
 
-- On each of the two questions, where would you place yourself today? Why?
-- Can you name a view of yours that doesn't match "your side"?
+!!! warning "Common misconception"
+    "Left and right mean the same everywhere." They don't. The same label can mean nearly opposite things in different countries.
 
-Next: [[Why we believe what we believe]] · Related: [[Every policy is a trade-off]]
+!!! try "Try it"
+    - On each of the two questions, where would you place yourself today? Why?
+    - Can you name a view of yours that doesn't match "your side"?
+
+**Related:** [[Why we believe what we believe]] · [[Every policy is a trade-off]]
 
 *Sources: David Nolan, the Nolan chart (1971); Andrew Heywood, Political
 Ideologies: An Introduction.*

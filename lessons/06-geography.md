@@ -2,6 +2,9 @@
 
 *Geography · 4 minutes*
 
+!!! goal "In this lesson"
+    See how resources, borders, rivers, climate and the city-countryside divide shape political choices.
+
 ## Where you are changes what you face
 
 A country's position on the map doesn't decide its politics, but it shapes the
@@ -35,12 +38,17 @@ Geography is an influence, not destiny. Countries with similar maps have made
 very different choices. Be wary of any argument that says a people's politics is
 fixed by where they live.
 
-## Think about it
+!!! key "Key idea"
+    Geography shapes which options are on the table. It doesn't decide which one people choose.
 
-- What is one geographic fact about your region that shows up in its politics?
-- Which issue in your country depends on a resource like water or land?
+!!! warning "Common misconception"
+    "People in the countryside (or the city) just don't understand." They often face different realities, not less intelligence.
 
-Next: [[How to disagree well]] · Related: [[Every policy is a trade-off]]
+!!! try "Try it"
+    - What is one geographic fact about your region that shows up in its politics?
+    - Which issue in your country depends on a resource like water or land?
+
+**Related:** [[How to disagree well]] · [[Every policy is a trade-off]]
 
 *Sources: Tim Marshall, Prisoners of Geography (2015); Jeffrey Sachs and Andrew
 Warner, "Natural Resource Abundance and Economic Growth" (1995).*

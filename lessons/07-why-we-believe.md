@@ -2,6 +2,9 @@
 
 *Psychology · 5 minutes*
 
+!!! goal "In this lesson"
+    Understand the mental shortcuts and group pressures that shape political beliefs, including your own.
+
 ## Our brains are not neutral judges
 
 Most of us like to think we form political opinions by weighing the facts.
@@ -35,12 +38,17 @@ can seem as if "everyone" agrees. Researchers still debate how strong this
 effect is online, but it is worth asking: when did you last read the best case
 for a view you disagree with?
 
-## Think about it
+!!! key "Key idea"
+    Knowing about biases doesn't make you immune to them, but it helps you catch yourself.
 
-- Recall a time you changed your mind about something. What did it take?
-- Which moral concerns above matter most to you?
+!!! warning "Common misconception"
+    "Bias is what other people have." Research on the bias blind spot suggests we spot bias in others far more easily than in ourselves.
 
-Next: [[Right and wrong]] · Related: [[How to disagree well]]
+!!! try "Try it"
+    - Recall a time you changed your mind about something. What did it take?
+    - Which moral concerns above matter most to you?
+
+**Related:** [[Right and wrong]] · [[How to disagree well]]
 
 *Sources: Daniel Kahneman, Thinking, Fast and Slow (2011); Jonathan Haidt, The
 Righteous Mind (2012).*

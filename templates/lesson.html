@@ -4,10 +4,35 @@
 
 {% block main %}
 <nav class="crumbs"><a href="{{ url_for('index') }}">All lessons</a></nav>
-<article class="lesson">
-  <h1>{{ lesson.title }}</h1>
-  {{ content }}
+
+<article class="lesson subj-{{ lesson.subject_key }}">
+  <header class="lesson-head">
+    <div class="lesson-meta">
+      <span class="subject-chip">{{ lesson.subject }}</span>
+      {% if lesson.minutes %}<span class="minutes">{{ lesson.minutes }}</span>{% endif %}
+      <span class="count">Lesson {{ lesson.number }} of {{ lessons|length }}</span>
+    </div>
+    <h1>{{ lesson.title }}</h1>
+    <div class="course-progress" role="progressbar" aria-label="Course progress"
+         aria-valuemin="0" aria-valuemax="{{ lessons|length }}" aria-valuenow="{{ lesson.number }}">
+      <span style="width: {{ (lesson.number / lessons|length * 100)|round(1) }}%"></span>
+    </div>
+  </header>
+  <div class="lesson-body">
+    {{ content }}
+  </div>
 </article>
+
+<nav class="lesson-nav" aria-label="Previous and next lesson">
+  {% if lesson.prev %}
+    <a class="prev" href="{{ url_for('lesson', slug=lesson.prev.slug) }}">
+      <span class="dir">← Previous</span><span class="t">{{ lesson.prev.title }}</span></a>
+  {% else %}<span></span>{% endif %}
+  {% if lesson.next %}
+    <a class="next" href="{{ url_for('lesson', slug=lesson.next.slug) }}">
+      <span class="dir">Next →</span><span class="t">{{ lesson.next.title }}</span></a>
+  {% endif %}
+</nav>
 
 <section class="lesson-discussions">
   <div class="section-head">

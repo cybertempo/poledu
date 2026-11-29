@@ -123,8 +123,17 @@ def load_lessons() -> list[dict]:
         rest = rest.strip()
         # Optional first line like "*Economics · 5 minutes*" is shown on the lesson list.
         meta = re.match(r"^\*([^*\n]+)\*\s*\n", rest)
-        lessons.append({"slug": slug, "title": title, "source": rest,
-                        "subtitle": meta.group(1).strip() if meta else ""})
+        subtitle = meta.group(1).strip() if meta else ""
+        if meta:
+            rest = rest[meta.end():].lstrip()  # shown in the lesson header instead
+        subject, _, minutes = subtitle.partition("·")
+        lessons.append({"slug": slug, "title": title, "source": rest, "subtitle": subtitle,
+                        "subject": subject.strip() or "Lesson", "minutes": minutes.strip(),
+                        "subject_key": re.sub(r"[^a-z]+", "-", subject.strip().lower()).strip("-")})
+    for i, lesson in enumerate(lessons):
+        lesson["number"] = i + 1
+        lesson["prev"] = lessons[i - 1] if i > 0 else None
+        lesson["next"] = lessons[i + 1] if i + 1 < len(lessons) else None
     return lessons
 
 
@@ -143,7 +152,8 @@ def lesson_html(lesson: dict, wiki_on: bool) -> Markup:
     else:
         source = WIKI_RE.sub(lambda m: m.group(1), source)
     # lesson files are ours, not user input
-    return Markup(markdown.markdown(source, extensions=["tables"]))
+    # "!!! goal|key|warning|question|try "Title"" blocks become styled callout boxes
+    return Markup(markdown.markdown(source, extensions=["tables", "admonition"]))
 
 
 def text_html(body: str, wiki_on: bool) -> Markup:

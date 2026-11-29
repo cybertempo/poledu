@@ -2,6 +2,9 @@
 
 *Ethics · 5 minutes*
 
+!!! goal "In this lesson"
+    Learn four ways philosophers judge right and wrong, and use them as lenses on a real political choice.
+
 ## Every political argument hides a moral one
 
 Underneath "should we do this?" there is usually a deeper question: what makes
@@ -43,7 +46,13 @@ for 50,000 commuters, but 200 families would have to move.*
 Notice that each lens can point a different way. That is why sincere people
 disagree.
 
-Next: [[Every policy is a trade-off]] · Related: [[Why we believe what we believe]]
+!!! key "Key idea"
+    Many political disagreements are really disagreements about which moral lens matters most.
+
+!!! warning "Common misconception"
+    "One framework is obviously correct." Philosophers have debated these for centuries. Each has strong arguments and real weaknesses.
+
+**Related:** [[Every policy is a trade-off]] · [[Why we believe what we believe]]
 
 *Sources: Stanford Encyclopedia of Philosophy (entries on consequentialism,
 deontological ethics, virtue ethics, contractarianism); John Rawls, A Theory of

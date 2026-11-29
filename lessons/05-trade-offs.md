@@ -2,6 +2,9 @@
 
 *Economics · 5 minutes*
 
+!!! goal "In this lesson"
+    Learn to ask who pays, who benefits and what is given up, and to tell facts apart from values in any policy debate.
+
 ## Scarcity: you can't have everything
 
 Money, time, land and attention are limited. So every choice to spend on one
@@ -38,12 +41,17 @@ Many political arguments are really normative disagreements dressed up as
 factual ones, or the reverse. Sorting out which is which makes a debate much
 clearer.
 
-## Think about it
+!!! key "Key idea"
+    Every policy has a cost, even when it's worth paying. Ask who pays, who benefits, and compared to what.
 
-- Pick a policy you support. Who pays for it, and what is its opportunity cost?
-- Say one positive and one normative statement about the same issue.
+!!! warning "Common misconception"
+    "If a policy has downsides, it's a bad policy." Every option has downsides, including doing nothing.
 
-Next: [[How geography shapes politics]] · Related: [[The political spectrum]]
+!!! try "Try it"
+    - Pick a policy you support. Who pays for it, and what is its opportunity cost?
+    - Say one positive and one normative statement about the same issue.
+
+**Related:** [[How geography shapes politics]] · [[The political spectrum]]
 
 *Sources: N. Gregory Mankiw, Principles of Economics, ch. 1-2 ("Ten Principles
 of Economics"; positive vs normative analysis).*
